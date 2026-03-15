@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Dart Model Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#0d0d11;--s1:#131318;--s2:#18181f;--s3:#1e1e27;--s4:#25252f;
+  --b1:#2e2e3c;--b2:#3e3e52;--b3:#5a5a72;
+  --txt:#dddde8;--muted:#6a6a88;
+  --blue:#5b9cf6;--blue2:#3b7ef0;--blue-bg:rgba(91,156,246,.08);
+  --green:#4ec994;--green-bg:rgba(78,201,148,.08);
+  --amber:#f0b429;--amber-bg:rgba(240,180,41,.08);
+  --red:#f07070;--red-bg:rgba(240,112,112,.08);
+  --purple:#b07ef8;--purple-bg:rgba(176,126,248,.08);
+  --teal:#38d4c4;--teal-bg:rgba(56,212,196,.08);
+  --r:7px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--txt);font-family:'DM Sans',sans-serif;display:flex;flex-direction:column;height:100vh}
+
+.hdr{display:flex;align-items:center;gap:10px;padding:11px 18px;border-bottom:1px solid var(--b1);flex-shrink:0;background:var(--s1)}
+.logo{width:26px;height:26px;border-radius:6px;background:linear-gradient(135deg,var(--blue2),var(--purple));display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0}
+.hdr-title{font-size:13px;font-weight:600}
+.hdr-badge{font-size:10px;color:var(--muted);background:var(--s3);border:1px solid var(--b1);border-radius:4px;padding:1px 7px;font-family:'JetBrains Mono',monospace}
+
+.main{flex:1;display:grid;grid-template-columns:300px 320px 1fr;min-height:0;overflow:hidden}
+.col{display:flex;flex-direction:column;border-right:1px solid var(--b1);min-height:0;overflow:hidden}
+.col:last-child{border-right:none}
+.ch{padding:8px 14px;border-bottom:1px solid var(--b1);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;background:var(--s2)}
+.ch-label{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.cb{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:14px;display:flex;flex-direction:column;gap:11px}
+
+.fg{display:flex;flex-direction:column;gap:4px}
+.fg>label{font-size:10px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+input[type=text],textarea{width:100%;background:var(--s3);border:1px solid var(--b1);border-radius:var(--r);color:var(--txt);font-family:'JetBrains Mono',monospace;font-size:12px;padding:7px 10px;outline:none;transition:border-color .15s}
+input[type=text]:focus,textarea:focus{border-color:var(--blue)}
+textarea{resize:vertical;line-height:1.6}
+.sep{height:1px;background:var(--b1);flex-shrink:0}
+
+.json-prev{background:var(--s3);border:1px solid var(--b1);border-radius:var(--r);padding:9px 10px;font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.55;max-height:130px;overflow:auto;white-space:pre}
+.jk{color:var(--blue)}.jvs{color:var(--green)}.jvn{color:var(--amber)}.jvb{color:var(--purple)}.jerr{color:var(--red)}
+
+.tog-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.tog{display:flex;align-items:center;justify-content:space-between;padding:7px 9px;background:var(--s3);border:1px solid var(--b1);border-radius:var(--r);cursor:pointer;transition:border-color .15s,background .15s;gap:6px}
+.tog:hover{border-color:var(--b2)}
+.tog.on{border-color:var(--blue);background:var(--blue-bg)}
+.tog-lbl{font-size:11px;font-weight:500}
+.tog-sub{font-size:9px;color:var(--muted);font-family:'JetBrains Mono',monospace}
+.pill{width:28px;height:16px;border-radius:8px;background:var(--s4);border:1px solid var(--b2);position:relative;transition:background .2s;flex-shrink:0}
+.pill::after{content:'';position:absolute;width:10px;height:10px;border-radius:50%;background:var(--muted);top:2px;left:2px;transition:left .18s,background .18s}
+.tog.on .pill{background:var(--blue2);border-color:var(--blue2)}
+.tog.on .pill::after{left:14px;background:#fff}
+
+.gen-btn{width:100%;padding:10px;background:linear-gradient(135deg,var(--blue2),var(--purple));border:none;border-radius:var(--r);color:#fff;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:opacity .15s,transform .1s}
+.gen-btn:hover{opacity:.86}
+.gen-btn:active{transform:scale(.99)}
+
+/* ── FILE GROUPS (col 2) ── */
+.fgr-section{display:flex;flex-direction:column;gap:8px}
+.fgr-add{display:flex;gap:6px}
+.fgr-add input{flex:1;font-size:11px;padding:5px 8px}
+.btn-xs{background:var(--s4);border:1px solid var(--b2);border-radius:var(--r);color:var(--txt);font-family:'DM Sans',sans-serif;font-size:10px;font-weight:500;padding:5px 10px;cursor:pointer;white-space:nowrap;transition:border-color .15s}
+.btn-xs:hover{border-color:var(--b3)}
+
+/* file group card */
+.fg-card{background:var(--s2);border:1px solid var(--b1);border-radius:var(--r);overflow:hidden}
+.fg-head{display:flex;align-items:center;gap:7px;padding:7px 10px;background:var(--s3)}
+.fg-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.fg-name{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:500;flex:1;min-width:0}
+.fg-files{font-size:9px;color:var(--muted);line-height:1.5}
+.fg-del{background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px;padding:0;line-height:1;flex-shrink:0}
+.fg-del:hover{color:var(--red)}
+
+/* class chips inside group */
+.fg-chips{display:flex;flex-wrap:wrap;gap:4px;padding:6px 10px;min-height:32px;border-top:1px solid var(--b1)}
+.fg-drop{border:1px dashed var(--b2);border-radius:var(--r)}
+.fg-drop.drag-over{border-color:var(--blue);background:var(--blue-bg)}
+.cls-chip{display:flex;align-items:center;gap:4px;padding:2px 7px 2px 5px;border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:10px;cursor:grab;user-select:none;border:1px solid transparent;transition:opacity .15s}
+.cls-chip:active{cursor:grabbing;opacity:.7}
+.cls-chip .chip-arrow{font-size:9px;color:inherit;opacity:.5}
+.cls-chip .chip-rm{background:none;border:none;color:inherit;cursor:pointer;font-size:12px;padding:0;line-height:1;opacity:.5;margin-left:2px}
+.cls-chip .chip-rm:hover{opacity:1}
+
+/* unassigned pool */
+.pool-section{display:flex;flex-direction:column;gap:5px}
+.pool-label{font-size:10px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.pool{display:flex;flex-wrap:wrap;gap:5px;padding:8px;background:var(--s3);border:1px dashed var(--b2);border-radius:var(--r);min-height:36px}
+.pool.drag-over{border-color:var(--blue);background:var(--blue-bg)}
+.pool-chip{display:flex;align-items:center;gap:4px;padding:3px 8px;border-radius:5px;font-family:'JetBrains Mono',monospace;font-size:10px;cursor:grab;user-select:none;background:var(--s4);border:1px solid var(--b2);color:var(--txt)}
+.pool-chip:active{cursor:grabbing;opacity:.7}
+
+/* class detail accordion */
+.cls-detail{margin-top:8px}
+.cls-acc{background:var(--s3);border:1px solid var(--b1);border-radius:var(--r);overflow:hidden;margin-bottom:5px}
+.cls-acc-head{display:flex;align-items:center;gap:6px;padding:6px 9px;cursor:pointer;user-select:none}
+.cls-acc-head:hover{background:var(--s4)}
+.cls-acc-name{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500;flex:1}
+.cls-acc-meta{font-size:9px;color:var(--muted)}
+.cls-acc-arr{font-size:9px;color:var(--muted);transition:transform .15s}
+.cls-acc.open .cls-acc-arr{transform:rotate(90deg)}
+.cls-acc-body{display:none;border-top:1px solid var(--b1);padding:6px 9px}
+.cls-acc.open .cls-acc-body{display:block}
+.ft{width:100%;font-size:10px;font-family:'JetBrains Mono',monospace;border-collapse:collapse}
+.ft th{text-align:left;color:var(--muted);padding:2px 3px 4px;font-weight:500;border-bottom:1px solid var(--b1)}
+.ft td{padding:2px 3px;color:var(--txt);vertical-align:middle}
+.ft tr:hover td{background:var(--s4)}
+.tc{color:var(--blue)}
+.fki{width:100%;background:transparent;border:none;outline:none;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--amber);padding:1px 2px;border-radius:2px}
+.fki:focus{background:var(--s4)}
+
+/* output */
+.out-tabs{display:flex;overflow-x:auto;border-bottom:1px solid var(--b1);flex-shrink:0;background:var(--s2)}
+.out-tabs::-webkit-scrollbar{height:3px}
+.ot{font-family:'JetBrains Mono',monospace;font-size:10px;padding:7px 11px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;display:flex;align-items:center;gap:4px;transition:color .15s}
+.ot:hover{color:var(--txt)}
+.ot.active{color:var(--blue);border-bottom-color:var(--blue)}
+.tb{font-size:8px;padding:1px 5px;border-radius:3px;font-family:'DM Sans',sans-serif;font-weight:600}
+.tb.entity{background:var(--amber-bg);color:var(--amber);border:1px solid rgba(240,180,41,.25)}
+.tb.model{background:var(--green-bg);color:var(--green);border:1px solid rgba(78,201,148,.25)}
+
+.code-wrap{flex:1;min-height:0;overflow:auto;background:var(--bg)}
+pre#codeOut{padding:16px;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.75;white-space:pre}
+.ph-txt{color:var(--muted);font-style:italic}
+.kw{color:#b07ef8}.cn{color:#5b9cf6}.fn{color:#4ec994}.st{color:#f0b429}.cm{color:#404055;font-style:italic}
+
+.copy-btn{background:var(--s4);border:1px solid var(--b1);border-radius:5px;color:var(--muted);font-family:'DM Sans',sans-serif;font-size:10px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;padding:3px 10px;cursor:pointer;transition:all .15s}
+.copy-btn:hover{color:var(--txt);border-color:var(--b2)}
+.copy-btn.ok{color:var(--green);border-color:rgba(78,201,148,.4)}
+
+.bot-row{display:flex;gap:6px;padding:8px 14px;border-top:1px solid var(--b1);background:var(--s2);flex-shrink:0}
+.bot-btn{flex:1;padding:6px;background:var(--s3);border:1px solid var(--b1);border-radius:var(--r);color:var(--muted);font-family:'DM Sans',sans-serif;font-size:10px;font-weight:500;cursor:pointer;transition:all .15s;text-align:center}
+.bot-btn:hover{color:var(--txt);border-color:var(--b2)}
+
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--b2);border-radius:3px}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="logo">◈</div>
+  <span class="hdr-title">Dart Model Generator</span>
+  <span class="hdr-badge">from JSON · no api</span>
+</div>
+
+<div class="main">
+
+  <!-- ══ COL 1: input + options ══ -->
+  <div class="col">
+    <div class="ch"><span class="ch-label">input & options</span></div>
+    <div class="cb">
+      <div class="fg">
+        <label>Paste JSON Response</label>
+        <textarea id="jsonInput" rows="11" placeholder='{"resultCode":"0","data":{"profile":[{"name":"Alice","address":{"city":"BKK"}}]}}'></textarea>
+      </div>
+      <div class="fg" id="prevWrap" style="display:none">
+        <label>Preview</label>
+        <div class="json-prev" id="jsonPrev"></div>
+      </div>
+      <div class="fg">
+        <label>Root Class Name</label>
+        <input type="text" id="rootName" value="MyResponse"/>
+      </div>
+      <div class="sep"></div>
+      <div class="fg">
+        <label>Entity import prefix</label>
+        <input type="text" id="importPrefix" value="package:my_app/src/domain/entities/"/>
+      </div>
+      <div class="fg">
+        <label>Methods</label>
+        <div class="tog-grid">
+          <div class="tog on" data-key="fromJson" onclick="toggleOpt(this)">
+            <div><div class="tog-lbl">fromJson</div><div class="tog-sub">factory from Map</div></div>
+            <div class="pill"></div>
+          </div>
+          <div class="tog" data-key="toJson" onclick="toggleOpt(this)">
+            <div><div class="tog-lbl">toJson</div><div class="tog-sub">→ Map</div></div>
+            <div class="pill"></div>
+          </div>
+          <div class="tog" data-key="copyWith" onclick="toggleOpt(this)">
+            <div><div class="tog-lbl">copyWith</div><div class="tog-sub">immutable copy</div></div>
+            <div class="pill"></div>
+          </div>
+          <div class="tog" data-key="toStr" onclick="toggleOpt(this)">
+            <div><div class="tog-lbl">toString</div><div class="tog-sub">@override</div></div>
+            <div class="pill"></div>
+          </div>
+          <div class="tog" data-key="equality" onclick="toggleOpt(this)">
+            <div><div class="tog-lbl">== / hash</div><div class="tog-sub">value eq</div></div>
+            <div class="pill"></div>
+          </div>
+        </div>
+      </div>
+      <button class="gen-btn" onclick="generate()">Generate →</button>
+    </div>
+  </div>
+
+  <!-- ══ COL 2: file groups + class details ══ -->
+  <div class="col">
+    <div class="ch">
+      <span class="ch-label">files & classes</span>
+      <button class="copy-btn" onclick="parseAndRender()" style="font-size:9px">re-parse</button>
+    </div>
+    <div class="cb" id="col2Body">
+      <div style="color:var(--muted);font-size:11px;text-align:center;padding:24px 0;line-height:1.9">
+        วาง JSON แล้วกด Generate<br>ลาก class เข้า file group<br>เพื่อรวมไว้ในไฟล์เดียวกัน
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ COL 3: output ══ -->
+  <div class="col">
+    <div class="ch">
+      <span class="ch-label">output</span>
+      <button class="copy-btn" id="copyBtn" onclick="copyActive()">copy</button>
+    </div>
+    <div class="out-tabs" id="outTabs"></div>
+    <div class="code-wrap">
+      <pre id="codeOut"><span class="ph-txt">// output จะปรากฏที่นี่หลัง Generate</span></pre>
+    </div>
+    <div class="bot-row" id="botRow" style="display:none">
+      <button class="bot-btn" onclick="copyAllFiles()">copy all files</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════
+const opts={fromJson:true,toJson:false,copyWith:false,toStr:false,equality:false};
+let classMap={};    // entityName → {name, fields, children:[entityName]}
+let classOrder=[];  // order of detection
+
+// fileGroups: [{id, name, color, classes:[entityName], output:'both'|'entity'|'model'}]
+let fileGroups=[];
+let ungrouped=[];   // entityName[] not yet in any group
+let outputTabs=[], activeTabId=null;
+let dragSrc=null, dragFrom=null; // drag state
+
+const PALETTE=['#5b9cf6','#4ec994','#f0b429','#b07ef8','#f07070','#38d4c4','#f87171','#a78bfa'];
+let palIdx=0;
+function nextColor(){return PALETTE[palIdx++%PALETTE.length];}
+
+// ═══════════════════════════════════════
+// TOGGLES
+// ═══════════════════════════════════════
+function toggleOpt(el){const k=el.dataset.key;opts[k]=!opts[k];el.classList.toggle('on',opts[k]);}
+
+// ═══════════════════════════════════════
+// JSON PREVIEW
+// ═══════════════════════════════════════
+document.getElementById('jsonInput').addEventListener('input',debounce(()=>{
+  const raw=document.getElementById('jsonInput').value.trim();
+  if(!raw)return;
+  try{
+    document.getElementById('jsonPrev').innerHTML=renderTree(JSON.parse(raw),0);
+    document.getElementById('prevWrap').style.display='';
+  }catch(e){
+    document.getElementById('jsonPrev').innerHTML=`<span class="jerr">${e.message}</span>`;
+    document.getElementById('prevWrap').style.display='';
+  }
+},300));
+
+// ═══════════════════════════════════════
+// PARSE JSON → classMap
+// ═══════════════════════════════════════
+function ensureEntity(n){return n.endsWith('Entity')?n:n+'Entity';}
+function mName(en){return en.endsWith('Entity')?en.slice(0,-6)+'Model':en+'Model';}
+
+function parseAndRender(){
+  const raw=document.getElementById('jsonInput').value.trim();
+  if(!raw)return;
+  let json;try{json=JSON.parse(raw);}catch(e){alert('JSON invalid: '+e.message);return;}
+  const root=document.getElementById('rootName').value.trim()||'MyResponse';
+  classMap={};classOrder=[];palIdx=0;
+  walkJson(json,ensureEntity(toPascal(root)),null);
+  // default: each top-level class gets its own group, children auto-grouped with parent
+  fileGroups=[];
+  // build parent→children map
+  const childSet=new Set();
+  Object.values(classMap).forEach(c=>c.children.forEach(ch=>childSet.add(ch)));
+  // roots = not a child of anything
+  const roots=classOrder.filter(n=>!childSet.has(n));
+  roots.forEach(root=>{
+    const members=collectDescendants(root);
+    fileGroups.push({id:'fg_'+Date.now()+'_'+root, name:toSnake(root.replace(/Entity$/,'')), color:nextColor(), classes:members, output:'both'});
+  });
+  ungrouped=[];
+  renderCol2();
+}
+
+function collectDescendants(name){
+  const result=[name];
+  (classMap[name]?.children||[]).forEach(ch=>result.push(...collectDescendants(ch)));
+  return result;
+}
+
+function walkJson(val,entityName,parentName){
+  if(typeof val!=='object'||val===null)return;
+  const arr=Array.isArray(val)?val:[val];
+  const sample=arr.find(x=>typeof x==='object'&&x!==null);
+  if(!sample||classMap[entityName])return;
+  const fields=[];const children=[];
+  Object.entries(sample).forEach(([key,v])=>{
+    const fname=toCamel(key);
+    const {dartType,nestedVal,nestedName}=inferType(v,key);
+    fields.push({name:fname,type:dartType,nullable:true,jsonKey:key});
+    if(nestedVal!==null&&nestedName){
+      if(!children.includes(nestedName))children.push(nestedName);
+      walkJson(nestedVal,nestedName,entityName);
+    }
+  });
+  classMap[entityName]={name:entityName,fields,children};
+  classOrder.push(entityName);
+}
+
+function inferType(val,key){
+  if(val===null)return{dartType:'dynamic',nestedVal:null,nestedName:null};
+  if(typeof val==='string')return{dartType:'String',nestedVal:null,nestedName:null};
+  if(typeof val==='boolean')return{dartType:'bool',nestedVal:null,nestedName:null};
+  if(typeof val==='number')return{dartType:Number.isInteger(val)?'int':'double',nestedVal:null,nestedName:null};
+  if(Array.isArray(val)){
+    if(!val.length)return{dartType:'List<dynamic>',nestedVal:null,nestedName:null};
+    const inner=val.find(x=>x!==null);
+    if(!inner)return{dartType:'List<dynamic>',nestedVal:null,nestedName:null};
+    if(typeof inner==='object'){
+      const nn=ensureEntity(toPascal(singularize(key)));
+      return{dartType:`List<${nn}>`,nestedVal:inner,nestedName:nn};
+    }
+    const{dartType:t}=inferType(inner,key);
+    return{dartType:`List<${t}>`,nestedVal:null,nestedName:null};
+  }
+  if(typeof val==='object'){
+    const nn=ensureEntity(toPascal(key));
+    return{dartType:nn,nestedVal:val,nestedName:nn};
+  }
+  return{dartType:'dynamic',nestedVal:null,nestedName:null};
+}
+
+// ═══════════════════════════════════════
+// COL 2 RENDER
+// ═══════════════════════════════════════
+function renderCol2(){
+  const el=document.getElementById('col2Body');
+  if(!classOrder.length){el.innerHTML='<div style="color:var(--muted);font-size:11px;text-align:center;padding:24px 0">ไม่พบ class</div>';return;}
+
+  let html='';
+
+  // ── file groups ──
+  html+=`<div class="fg" style="gap:6px">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <label style="font-size:10px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)">File groups</label>
+      <button class="btn-xs" onclick="addGroup()">+ group</button>
+    </div>`;
+
+  fileGroups.forEach(g=>{
+    const snakeE=g.name+'_entity';
+    const snakeM=g.name+'_model';
+    html+=`<div class="fg-card" id="fgc_${g.id}">
+      <div class="fg-head">
+        <div class="fg-dot" style="background:${g.color}"></div>
+        <div>
+          <div class="fg-name" contenteditable="true" onblur="renameGroup('${g.id}',this.textContent.trim())">${g.name}</div>
+          <div class="fg-files" style="margin-top:1px">
+            <span style="color:var(--amber)">●</span> ${snakeE}.dart &nbsp;
+            <span style="color:var(--green)">●</span> ${snakeM}.dart
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:4px;margin-left:auto">
+          <select onchange="setGroupOutput('${g.id}',this.value)" style="font-size:9px;padding:2px 4px;background:var(--s4);border:1px solid var(--b1);border-radius:4px;color:var(--txt);font-family:'DM Sans',sans-serif;cursor:pointer;outline:none">
+            <option value="both" ${g.output==='both'?'selected':''}>entity+model</option>
+            <option value="entity" ${g.output==='entity'?'selected':''}>entity only</option>
+            <option value="model" ${g.output==='model'?'selected':''}>model only</option>
+          </select>
+          <button class="fg-del" onclick="deleteGroup('${g.id}')">×</button>
+        </div>
+      </div>
+      <div class="fg-chips fg-drop" id="drop_${g.id}"
+        ondragover="onDragOver(event,'${g.id}')"
+        ondragleave="onDragLeave(event,'${g.id}')"
+        ondrop="onDrop(event,'${g.id}')">
+        ${g.classes.map(cn=>`
+          <span class="cls-chip" draggable="true"
+            style="background:${g.color}18;border-color:${g.color}44;color:${g.color}"
+            ondragstart="onDragStart(event,'${cn}','${g.id}')"
+            id="chip_${cn}">
+            <span class="chip-arrow">↔</span>${cn.replace(/Entity$/,'')}
+            <button class="chip-rm" onclick="removeFromGroup('${cn}','${g.id}')">×</button>
+          </span>`).join('')}
+        ${g.classes.length===0?'<span style="font-size:9px;color:var(--muted);padding:2px 4px">ลาก class มาวางที่นี่</span>':''}
+      </div>
+    </div>`;
+  });
+  html+='</div>';
+
+  // ── unassigned pool ──
+  if(ungrouped.length){
+    html+=`<div class="pool-section">
+      <div class="pool-label">ยังไม่ได้จัดกลุ่ม</div>
+      <div class="pool" id="pool"
+        ondragover="onDragOver(event,'__pool__')"
+        ondragleave="onDragLeave(event,'__pool__')"
+        ondrop="onDrop(event,'__pool__')">
+        ${ungrouped.map(cn=>`
+          <span class="pool-chip" draggable="true"
+            ondragstart="onDragStart(event,'${cn}','__pool__')"
+            id="chip_${cn}">${cn.replace(/Entity$/,'')}</span>`).join('')}
+      </div>
+    </div>`;
+  }
+
+  html+='<div class="sep"></div>';
+
+  // ── class field editor ──
+  html+=`<div class="fg" style="gap:5px">
+    <label style="font-size:10px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)">Field editor</label>`;
+  classOrder.forEach(name=>{
+    const cls=classMap[name];
+    html+=`<div class="cls-acc" id="acc_${name}">
+      <div class="cls-acc-head" onclick="toggleAcc('${name}')">
+        <span class="cls-acc-name">${name}</span>
+        <span class="cls-acc-meta">${cls.fields.length}f</span>
+        <span class="cls-acc-arr">▶</span>
+      </div>
+      <div class="cls-acc-body">
+        <table class="ft">
+          <thead><tr><th>field</th><th>type</th><th>?</th><th>json key</th></tr></thead>
+          <tbody>${cls.fields.map((f,i)=>`
+            <tr>
+              <td>${f.name}</td>
+              <td class="tc">${escHtml(f.type)}</td>
+              <td style="text-align:center"><input type="checkbox" ${f.nullable?'checked':''} onchange="classMap['${name}'].fields[${i}].nullable=this.checked" style="cursor:pointer"/></td>
+              <td><input class="fki" type="text" value="${f.jsonKey}" onchange="classMap['${name}'].fields[${i}].jsonKey=this.value"/></td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+  });
+  html+='</div>';
+
+  el.innerHTML=html;
+}
+
+function toggleAcc(name){document.getElementById('acc_'+name)?.classList.toggle('open');}
+
+// ═══════════════════════════════════════
+// GROUP MANAGEMENT
+// ═══════════════════════════════════════
+function addGroup(){
+  const name='group_'+(fileGroups.length+1);
+  fileGroups.push({id:'fg_'+Date.now(),name,color:nextColor(),classes:[],output:'both'});
+  renderCol2();
+}
+
+function deleteGroup(id){
+  const g=fileGroups.find(x=>x.id===id);
+  if(g){ungrouped.push(...g.classes);fileGroups=fileGroups.filter(x=>x.id!==id);}
+  renderCol2();
+}
+
+function renameGroup(id,name){
+  const g=fileGroups.find(x=>x.id===id);
+  if(g&&name){g.name=name;renderCol2();}
+}
+
+function setGroupOutput(id,val){
+  const g=fileGroups.find(x=>x.id===id);
+  if(g)g.output=val;
+}
+
+function removeFromGroup(clsName,gid){
+  const g=fileGroups.find(x=>x.id===gid);
+  if(g){g.classes=g.classes.filter(c=>c!==clsName);ungrouped.push(clsName);}
+  renderCol2();
+}
+
+// ═══════════════════════════════════════
+// DRAG & DROP
+// ═══════════════════════════════════════
+function onDragStart(e,clsName,fromId){
+  dragSrc=clsName; dragFrom=fromId;
+  e.dataTransfer.effectAllowed='move';
+  e.dataTransfer.setData('text/plain',clsName);
+}
+
+function onDragOver(e,toId){
+  e.preventDefault(); e.dataTransfer.dropEffect='move';
+  const el=toId==='__pool__'?document.getElementById('pool'):document.getElementById('drop_'+toId);
+  el?.classList.add('drag-over');
+}
+
+function onDragLeave(e,toId){
+  const el=toId==='__pool__'?document.getElementById('pool'):document.getElementById('drop_'+toId);
+  el?.classList.remove('drag-over');
+}
+
+function onDrop(e,toId){
+  e.preventDefault();
+  const el=toId==='__pool__'?document.getElementById('pool'):document.getElementById('drop_'+toId);
+  el?.classList.remove('drag-over');
+  if(!dragSrc)return;
+  // remove from source
+  if(dragFrom==='__pool__'){ungrouped=ungrouped.filter(x=>x!==dragSrc);}
+  else{const g=fileGroups.find(x=>x.id===dragFrom);if(g)g.classes=g.classes.filter(x=>x!==dragSrc);}
+  // add to dest
+  if(toId==='__pool__'){ungrouped.push(dragSrc);}
+  else{const g=fileGroups.find(x=>x.id===toId);if(g&&!g.classes.includes(dragSrc))g.classes.push(dragSrc);}
+  dragSrc=null;dragFrom=null;
+  renderCol2();
+}
+
+// ═══════════════════════════════════════
+// GENERATE
+// ═══════════════════════════════════════
+function generate(){
+  if(!classOrder.length) parseAndRender();
+  if(!classOrder.length) return;
+  const prefix=document.getElementById('importPrefix').value.trim();
+  outputTabs=[];
+
+  fileGroups.forEach(g=>{
+    if(!g.classes.length) return;
+    const gSnake=g.name.replace(/[^a-z0-9_]/g,'_').toLowerCase();
+    const snakeE=gSnake+'_entity';
+    const snakeM=gSnake+'_model';
+
+    if(g.output==='both'||g.output==='entity'){
+      // entity file: all entity classes in this group
+      const entityCode=g.classes.filter(n=>classMap[n]).map(n=>buildEntity(classMap[n])).join('\n\n');
+      outputTabs.push({id:'e_'+g.id, label:snakeE+'.dart', type:'entity', fileName:snakeE+'.dart', code:entityCode});
+    }
+    if(g.output==='both'||g.output==='model'){
+      // model file: all model classes, import the entity file of this group
+      const imp=prefix?`${prefix.replace(/\/?$/,'/')}${snakeE}.dart`:'';
+      const modelParts=g.classes.filter(n=>classMap[n]).map(n=>buildModel(classMap[n],'',n===g.classes[0]?imp:''));
+      outputTabs.push({id:'m_'+g.id, label:snakeM+'.dart', type:'model', fileName:snakeM+'.dart', code:modelParts.join('\n\n')});
+    }
+  });
+
+  // ungrouped — each gets its own file
+  ungrouped.filter(n=>classMap[n]).forEach(name=>{
+    const snakeE=toSnake(name);
+    const snakeM=toSnake(mName(name));
+    const imp=prefix?`${prefix.replace(/\/?$/,'/')}${snakeE}.dart`:'';
+    outputTabs.push({id:'ue_'+name, label:snakeE+'.dart', type:'entity', fileName:snakeE+'.dart', code:buildEntity(classMap[name])});
+    outputTabs.push({id:'um_'+name, label:snakeM+'.dart', type:'model', fileName:snakeM+'.dart', code:buildModel(classMap[name],imp)});
+  });
+
+  if(!outputTabs.length){showEmpty('ไม่มี output');return;}
+  renderOutTabs();
+  switchTab(outputTabs[0].id);
+  document.getElementById('botRow').style.display='';
+}
+
+// ═══════════════════════════════════════
+// CODE BUILDERS
+// ═══════════════════════════════════════
+function buildEntity(cls){
+  const{name,fields}=cls;
+  const L=[];
+  L.push(`class ${name} {`);
+  fields.forEach(f=>L.push(`  ${f.type}${f.nullable?'?':''} ${f.name};`));
+  L.push('');
+  L.push(`  ${name}({`);
+  fields.forEach(f=>L.push(`    ${f.nullable?'':'required '}this.${f.name},`));
+  L.push('  });');
+  L.push('}');
+  return L.join('\n');
+}
+
+// imp: only pass import string for the first class (or a direct path override)
+function buildModel(cls, impOverride, forceImp){
+  const{name:en,fields}=cls;
+  const mn=mName(en);
+  const L=[];
+  const imp=forceImp||impOverride||'';
+  if(imp) L.push(`import '${imp}';\n`);
+  L.push(`class ${mn} extends ${en} {`);
+  L.push(`  ${mn}({`);
+  fields.forEach(f=>L.push(`    ${f.nullable?'':'required '}super.${f.name},`));
+  L.push('  });\n');
+  if(opts.fromJson){
+    L.push(`  factory ${mn}.fromJson(Map<String, dynamic> json) {`);
+    L.push(`    return ${mn}(`);
+    fields.forEach(f=>L.push('      '+fromJsonLine(f)));
+    L.push('    );');
+    L.push('  }\n');
+  }
+  if(opts.toJson){
+    L.push(`  Map<String, dynamic> toJson() {`);
+    L.push('    return {');
+    fields.forEach(f=>L.push('      '+toJsonLine(f)));
+    L.push('    };');
+    L.push('  }\n');
+  }
+  if(opts.copyWith){
+    L.push(`  ${mn} copyWith({`);
+    fields.forEach(f=>L.push(`    ${f.type}? ${f.name},`));
+    L.push('  }) =>');
+    L.push(`      ${mn}(`);
+    fields.forEach(f=>L.push(`        ${f.name}: ${f.name} ?? this.${f.name},`));
+    L.push('      );\n');
+  }
+  if(opts.toStr){
+    L.push('  @override');
+    L.push(`  String toString() => '${mn}(${fields.map(f=>`${f.name}: \${${f.name}}`).join(', ')})';\n`);
+  }
+  if(opts.equality){
+    L.push('  @override');
+    L.push('  bool operator ==(Object other) =>');
+    L.push('      identical(this, other) ||');
+    L.push(`      other is ${mn} &&`);
+    L.push(fields.map((f,i)=>`      ${i?'    ':''}${f.name} == other.${f.name}`).join(' &&\n')+';\n');
+    L.push('  @override');
+    L.push(`  int get hashCode => Object.hash(${fields.map(f=>f.name).join(', ')});\n`);
+  }
+  L.push('}');
+  return L.join('\n');
+}
+
+const PRIMS=['String','int','double','bool','dynamic','Object','Map','num'];
+const isCustom=t=>t&&/^[A-Z]/.test(t)&&!PRIMS.includes(t);
+
+function fromJsonLine(f){
+  const isList=f.type.startsWith('List<');
+  const inner=isList?f.type.match(/List<(.+)>/)?.[1]:null;
+  if(isList&&isCustom(inner)){
+    return `${f.name}: (json['${f.jsonKey}'] as List<dynamic>?)?.map((e) => ${mName(inner)}.fromJson(e as Map<String, dynamic>)).toList(),`;
+  }
+  if(isCustom(f.type)){
+    return `${f.name}: json['${f.jsonKey}'] != null ? ${mName(f.type)}.fromJson(json['${f.jsonKey}'] as Map<String, dynamic>) : null,`;
+  }
+  return f.nullable
+    ? `${f.name}: json['${f.jsonKey}'] as ${f.type}?,`
+    : `${f.name}: json['${f.jsonKey}'] ?? ${dflt(f.type)},`;
+}
+
+function toJsonLine(f){
+  const isList=f.type.startsWith('List<');
+  const inner=isList?f.type.match(/List<(.+)>/)?.[1]:null;
+  if(isList&&isCustom(inner))return `'${f.jsonKey}': ${f.name}?.map((e) => (e as ${mName(inner)}).toJson()).toList(),`;
+  if(isCustom(f.type))return `'${f.jsonKey}': (${f.name} as ${mName(f.type)}?)?.toJson(),`;
+  return `'${f.jsonKey}': ${f.name},`;
+}
+
+// ═══════════════════════════════════════
+// OUTPUT
+// ═══════════════════════════════════════
+function renderOutTabs(){
+  document.getElementById('outTabs').innerHTML=outputTabs.map(t=>
+    `<div class="ot" id="ot_${t.id}" onclick="switchTab('${t.id}')">
+      ${t.label}<span class="tb ${t.type}">${t.type}</span>
+    </div>`).join('');
+}
+
+function switchTab(id){
+  activeTabId=id;
+  document.querySelectorAll('.ot').forEach(t=>t.classList.remove('active'));
+  document.getElementById('ot_'+id)?.classList.add('active');
+  const tab=outputTabs.find(t=>t.id===id);
+  if(!tab)return;
+  const pre=document.getElementById('codeOut');
+  pre.dataset.raw=tab.code; pre.innerHTML=hl(tab.code);
+}
+
+function showEmpty(msg){
+  document.getElementById('outTabs').innerHTML='';
+  document.getElementById('codeOut').innerHTML=`<span class="ph-txt">// ${msg}</span>`;
+}
+
+function copyActive(){
+  const raw=document.getElementById('codeOut').dataset.raw;
+  if(!raw)return;
+  navigator.clipboard.writeText(raw).then(()=>{
+    const btn=document.getElementById('copyBtn');
+    btn.textContent='copied ✓';btn.classList.add('ok');
+    setTimeout(()=>{btn.textContent='copy';btn.classList.remove('ok');},1500);
+  });
+}
+
+function copyAllFiles(){
+  const all=outputTabs.map(t=>`// ════ FILE: ${t.fileName} ════\n\n${t.code}`).join('\n\n\n');
+  navigator.clipboard.writeText(all);
+  const btn=event.target,orig=btn.textContent;
+  btn.textContent='copied ✓'; setTimeout(()=>btn.textContent=orig,1500);
+}
+
+// ═══════════════════════════════════════
+// HIGHLIGHT
+// ═══════════════════════════════════════
+function hl(code){
+  let s=code.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  s=s.replace(/'([^'\\]|\\.)*'/g,m=>`\x01${btoa(unescape(encodeURIComponent(m)))}\x01`);
+  s=s.replace(/(\/\/[^\n]*)/g,m=>`<span class="cm">${m}</span>`);
+  ['import','class','extends','factory','return','if','else','required','super',
+   'final','const','late','static','override','null','this','as','is'].forEach(kw=>{
+    s=s.replace(new RegExp(`\\b(${kw})\\b`,'g'),`<span class="kw">$1</span>`);
+  });
+  s=s.replace(/\b([A-Z][a-zA-Z0-9_]*)/g,m=>`<span class="cn">${m}</span>`);
+  s=s.replace(/\x01([A-Za-z0-9+/=]+)\x01/g,(_,b)=>
+    `<span class="st">${decodeURIComponent(escape(atob(b)))}</span>`);
+  return s;
+}
+
+// ═══════════════════════════════════════
+// JSON TREE PREVIEW
+// ═══════════════════════════════════════
+function renderTree(v,d){
+  if(d>3)return'<span style="color:var(--muted)">…</span>';
+  if(v===null)return'<span style="color:var(--red)">null</span>';
+  if(typeof v==='string')return`<span class="jvs">"${escHtml(v.length>26?v.slice(0,26)+'…':v)}"</span>`;
+  if(typeof v==='number')return`<span class="jvn">${v}</span>`;
+  if(typeof v==='boolean')return`<span class="jvb">${v}</span>`;
+  if(Array.isArray(v)){if(!v.length)return'[]';return`[${renderTree(v[0],d+1)}, …]`;}
+  if(typeof v==='object'){
+    const pad=' '.repeat((d+1)*2);
+    return`{\n${Object.entries(v).slice(0,6).map(([k,val])=>
+      `${pad}<span class="jk">"${k}"</span>: ${renderTree(val,d+1)}`).join(',\n')}\n${' '.repeat(d*2)}}`;
+  }
+  return String(v);
+}
+
+// ═══════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════
+function toCamel(s){return s.replace(/[_\-\s]([a-zA-Z])/g,(_,c)=>c.toUpperCase());}
+function toPascal(s){const c=toCamel(s);return c.charAt(0).toUpperCase()+c.slice(1);}
+function toSnake(s){return s.replace(/(?<=[a-z0-9])([A-Z])/g,'_$1').toLowerCase();}
+function singularize(s){return s.replace(/ies$/,'y').replace(/ses$/,'s').replace(/s$/,'');}
+function escHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function dflt(t){if(t==='String')return"''";if(['int','double','num'].includes(t))return'0';if(t==='bool')return'false';return'null';}
+function debounce(fn,ms){let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms);};}
+</script>
+</body>
+</html>
